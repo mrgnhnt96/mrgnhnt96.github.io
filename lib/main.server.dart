@@ -93,6 +93,36 @@ void main() {
               '$pubPackageCount Dart packages, ${compactCount(pubDownloads30Days)} downloads a month.',
         ),
         meta(attributes: {'name': 'twitter:image'}, content: 'https://mrgnhnt.com/og-image.png'),
+
+        // PostHog (US cloud). Loads `array.js` directly instead of pasting
+        // PostHog's inline stub-and-loader blob: that stub exists only to queue
+        // `posthog.*` calls made before the library arrives, and nothing here
+        // calls it. `defer` keeps the fetch off the parse path and guarantees
+        // the library has run by `DOMContentLoaded` — which is what the inline
+        // script below waits for, since an inline script can't itself be
+        // deferred and would otherwise run while `posthog` is still undefined.
+        script(src: 'https://us-assets.i.posthog.com/static/array.js', defer: true),
+        // The `phc_` key is PostHog's public, write-only project key. It is
+        // meant to ship in client HTML, so it's committed in plain source
+        // rather than routed through a build-time secret that would buy
+        // nothing.
+        //
+        // `defaults: '2025-05-24'` is what switches pageview capture to
+        // `history_change`; without it only the first load is counted, and
+        // every jaspr_router navigation after that goes unrecorded.
+        //
+        // Session replay stays off — the free plan's recording budget is
+        // shared across every site and isn't worth spending here.
+        script(
+          content:
+              "window.addEventListener('DOMContentLoaded', function () {"
+              "posthog.init('phc_JvQSPxWXO7nPNdqPEp1i1341AblCBRWZRpS0kKWRheu', {"
+              "api_host: 'https://us.i.posthog.com',"
+              "defaults: '2025-05-24',"
+              "disable_session_recording: true"
+              "});"
+              "});",
+        ),
       ],
       styles: [
         const _MonoFontFace(),
